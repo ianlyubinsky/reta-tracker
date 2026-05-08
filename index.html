@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ian's Reta Tracker</title>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16171a;
+    --surface2: #1e1f24;
+    --border: #2a2b30;
+    --accent: #5c9e6e;
+    --accent-dim: #2d4d38;
+    --accent-glow: rgba(92,158,110,0.15);
+    --red: #e05c5c;
+    --red-dim: #4d2d2d;
+    --yellow: #e0b45c;
+    --yellow-dim: #4d3d2d;
+    --text: #f0f0f0;
+    --muted: #7a7d88;
+    --muted2: #4a4d58;
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 32px 24px 64px;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+
+  .header {
+    max-width: 960px;
+    margin: 0 auto 40px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+  }
+
+  .header-left .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 3px;
+  }
+
+  .goal-pill {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+    margin-top: 4px;
+  }
+
+  .grid {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    gap: 16px;
+  }
+
+  .row-4 { grid-template-columns: repeat(4, 1fr); }
+  .row-3 { grid-template-columns: repeat(3, 1fr); }
+  .row-2 { grid-template-columns: 1fr 1fr; }
+  .row-1 { grid-template-columns: 1fr; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .card-value {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+
+  .card-delta {
+    font-size: 12px;
+    margin-top: 6px;
+    font-weight: 500;
+  }
+
+  .delta-good { color: var(--accent); }
+  .delta-warn { color: var(--yellow); }
+  .delta-bad { color: var(--red); }
+
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-top: 10px;
+  }
+
+  .progress-bar-bg {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+    transition: width 0.6s ease;
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  /* Section titles */
+  .section-title {
+    max-width: 960px;
+    margin: 32px auto 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-left: 2px;
+  }
+
+  /* Chart */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 20px 16px;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .chart-area {
+    position: relative;
+    height: 160px;
+  }
+
+  svg.chart {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .chart-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chart-area-fill {
+    opacity: 0.08;
+  }
+
+  .chart-dot {
+    r: 4;
+  }
+
+  .chart-dot:hover {
+    r: 6;
+  }
+
+  /* Dose log table */
+  .dose-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .dose-table th {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dose-table td {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .dose-table tr:last-child td { border-bottom: none; }
+
+  .dose-table tr:hover td { background: var(--surface2); }
+
+  .dose-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .badge-05 { background: #1e2d3d; color: #5ca4e0; border: 1px solid #3d6080; }
+  .badge-1 { background: var(--accent-dim); color: var(--accent); border: 1px solid #3d6050; }
+  .badge-15 { background: #3d3020; color: #e0b45c; border: 1px solid #6d5030; }
+
+  .no-data { color: var(--muted2); font-style: italic; }
+  .current-row td { background: rgba(92,158,110,0.05) !important; }
+
+  /* Plan checklist */
+  .checklist {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .check-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .check-pending { background: var(--surface2); border: 1.5px solid var(--muted2); }
+  .check-active { background: var(--accent-dim); border: 1.5px solid var(--accent); color: var(--accent); }
+
+  /* Checkin timeline */
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .timeline-item {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 20px;
+    position: relative;
+  }
+
+  .timeline-item:last-child { padding-bottom: 0; }
+
+  .timeline-line {
+    position: absolute;
+    left: 8px;
+    top: 20px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item:last-child .timeline-line { display: none; }
+
+  .timeline-dot {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    z-index: 1;
+  }
+
+  .timeline-dot.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .timeline-dot.upcoming {
+    border-color: var(--muted2);
+  }
+
+  .timeline-content { flex: 1; }
+
+  .timeline-date {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .timeline-title {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .timeline-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Peptide cards */
+  .peptide-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .peptide-name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .peptide-status {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .status-shelf { color: var(--muted); }
+  .status-active { color: var(--accent); }
+  .status-consider { color: var(--yellow); }
+
+  .peptide-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Photo grid */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .photo-slot {
+    aspect-ratio: 3/4;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--muted2);
+    font-size: 11px;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .photo-slot svg { opacity: 0.4; }
+
+  /* Protein flag */
+  .flag-card {
+    background: var(--red-dim);
+    border: 1px solid var(--red);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .flag-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .flag-text { font-size: 13px; }
+  .flag-text strong { color: #f0a0a0; }
+
+  /* Countdown */
+  .countdown-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .countdown-number {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .countdown-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .countdown-sub {
+    font-size: 11px;
+    color: var(--muted2);
+    margin-top: 4px;
+  }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .row-4 { grid-template-columns: repeat(2, 1fr); }
+    .row-3 { grid-template-columns: 1fr 1fr; }
+    .row-2 { grid-template-columns: 1fr; }
+    .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    body { padding: 20px 16px 48px; }
+  }
+
+  @media (max-width: 480px) {
+    .row-3 { grid-template-columns: 1fr; }
+    .row-4 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Ian's Reta Tracker</h1>
+    <div class="sub">Started March 6, 2026 — Updated May 8, 2026</div>
+  </div>
+  <div class="goal-pill">🎯 Goal: Love handles gone + visible abs by July birthday</div>
+</div>
+
+<!-- KEY STATS -->
+<div class="section-title">Progress to Date</div>
+<div class="grid row-4">
+  <div class="card">
+    <div class="card-label">Weight</div>
+    <div class="card-value">182.5</div>
+    <div class="card-sub">lbs (InBody)</div>
+    <div class="card-delta delta-good">↓ 11.5 lbs from 194.0</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Body Fat</div>
+    <div class="card-value">20.7<span style="font-size:16px;font-weight:400">%</span></div>
+    <div class="card-sub">InBody</div>
+    <div class="card-delta delta-good">↓ 2.5% from 23.2%</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Fat Lost</div>
+    <div class="card-value">7.2</div>
+    <div class="card-sub">lbs</div>
+    <div class="card-delta delta-good">~1 lb/week</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Muscle (SMM)</div>
+    <div class="card-value">81.1</div>
+    <div class="card-sub">lbs (InBody)</div>
+    <div class="card-delta delta-warn">↓ 2.9 lbs — watch protein</div>
+  </div>
+</div>
+
+<!-- COUNTDOWN + DOSE + PROTEIN -->
+<div class="grid row-3" style="margin-top:16px">
+
+  <div class="countdown-card">
+    <div class="card-label" style="text-align:center">Days Until Birthday</div>
+    <div class="countdown-number" id="daysLeft">—</div>
+    <div class="countdown-label">days to go</div>
+    <div class="countdown-sub">~July 1, 2026 target</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Current Dose</div>
+    <div class="card-value" style="color: var(--yellow)">1.5<span style="font-size:16px;font-weight:400">mg</span></div>
+    <div class="card-sub">weekly subcutaneous</div>
+    <div class="card-delta delta-warn">First dose at 1.5mg: May 8</div>
+    <div class="progress-wrap" style="margin-top:14px">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Escalation path</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:11px;background:#1e2d3d;color:#5ca4e0;padding:2px 8px;border-radius:10px;border:1px solid #3d6080">0.5mg ✓</span>
+        <span style="color:var(--muted2);font-size:10px">→</span>
+        <span style="font-size:11px;background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:10px;border:1px solid #3d6050">1mg ✓</span>
+        <span style="color:var(--muted2);font-size:10px">→</span>
+        <span style="font-size:11px;background:#3d3020;color:#e0b45c;padding:2px 8px;border-radius:10px;border:1px solid #6d5030">1.5mg ←</span>
+        <span style="color:var(--muted2);font-size:10px">→</span>
+        <span style="font-size:11px;background:var(--surface2);color:var(--muted2);padding:2px 8px;border-radius:10px;border:1px solid var(--border)">2mg</span>
+        <span style="color:var(--muted2);font-size:10px">→</span>
+        <span style="font-size:11px;background:var(--surface2);color:var(--muted2);padding:2px 8px;border-radius:10px;border:1px solid var(--border)">4mg+</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Protein Target</div>
+    <div class="card-value" style="color: var(--red)">170<span style="font-size:16px;font-weight:400">g+</span></div>
+    <div class="card-sub">daily minimum</div>
+    <div class="card-delta delta-bad">Recent avg: ~128–134g ⚠️</div>
+    <div class="progress-wrap" style="margin-top:14px">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" style="width: 78%; background: var(--red)"></div>
+      </div>
+      <div class="progress-labels">
+        <span>0g</span>
+        <span style="color:var(--red)">~131g recent avg</span>
+        <span>170g+</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PROTEIN FLAG -->
+<div class="grid row-1" style="margin-top:0">
+  <div class="flag-card">
+    <div class="flag-icon">⚠️</div>
+    <div class="flag-text"><strong>Protein is your biggest leak right now.</strong> You've been averaging 128–134g when you need 170g+. This is directly causing the muscle creep. Fix this before adding any new peptides.</div>
+  </div>
+</div>
+
+<!-- WEIGHT CHART -->
+<div class="section-title">Weight Over Time</div>
+<div class="grid row-1">
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">InBody Scale (lbs)</div>
+      <div class="chart-legend">
+        <span><span class="legend-dot" style="background:var(--accent)"></span>Weight</span>
+        <span><span class="legend-dot" style="background:#5ca4e0"></span>Body Fat %</span>
+      </div>
+    </div>
+    <div class="chart-area">
+      <svg class="chart" viewBox="0 0 860 160" preserveAspectRatio="none" id="weightChart">
+        <!-- rendered by JS -->
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- COMPOSITION CHART -->
+<div class="grid row-2" style="margin-top:0">
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">Body Composition (lbs)</div>
+    </div>
+    <div class="chart-area">
+      <svg class="chart" viewBox="0 0 420 160" preserveAspectRatio="none" id="compChart">
+      </svg>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">Protein Intake (g/day)</div>
+    </div>
+    <div class="chart-area">
+      <svg class="chart" viewBox="0 0 420 160" preserveAspectRatio="none" id="proteinChart">
+      </svg>
+    </div>
+  </div>
+</div>
+
+
+<!-- DOSE LOG -->
+<div class="section-title">Dose Log</div>
+<div class="grid row-1">
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="dose-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Dose</th>
+          <th>#</th>
+          <th>Calories</th>
+          <th>Protein</th>
+          <th>InBody Wt</th>
+          <th>InBody BF%</th>
+          <th>InBody SMM</th>
+          <th>Withings Wt</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Mar 6</td>
+          <td><span class="dose-badge badge-05">0.5mg</span></td>
+          <td style="color:var(--muted)">1</td>
+          <td>1,909</td><td>148g</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+        <tr>
+          <td>Mar 12</td>
+          <td><span class="dose-badge badge-05">0.5mg</span></td>
+          <td style="color:var(--muted)">2</td>
+          <td>1,874</td><td>155g</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+        <tr>
+          <td>Mar 26</td>
+          <td><span class="dose-badge badge-05">0.5mg</span></td>
+          <td style="color:var(--muted)">3</td>
+          <td>2,118</td><td>136g</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+        <tr>
+          <td>Apr 2</td>
+          <td><span class="dose-badge badge-1">1mg</span></td>
+          <td style="color:var(--muted)">1</td>
+          <td>2,222</td><td>139g</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+        <tr>
+          <td>Apr 9</td>
+          <td><span class="dose-badge badge-1">1mg</span></td>
+          <td style="color:var(--muted)">2</td>
+          <td>1,907</td><td>128g</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+        <tr>
+          <td>Apr 16</td>
+          <td><span class="dose-badge badge-1">1mg</span></td>
+          <td style="color:var(--muted)">3</td>
+          <td>1,916</td><td>134g</td>
+          <td>182.76</td><td>21.0%</td><td>81.79 lbs</td><td class="no-data">—</td>
+        </tr>
+        <tr>
+          <td>Apr 23</td>
+          <td><span class="dose-badge badge-1">1mg</span></td>
+          <td style="color:var(--muted)">4</td>
+          <td class="no-data">no track</td><td class="no-data">no track</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td>180.3</td>
+        </tr>
+        <tr>
+          <td>Apr 30</td>
+          <td><span class="dose-badge badge-1">1mg</span></td>
+          <td style="color:var(--muted)">5</td>
+          <td class="no-data">no track</td><td class="no-data">no track</td>
+          <td>182.54</td><td>20.7%</td><td>81.13 lbs</td><td>181.9</td>
+        </tr>
+        <tr>
+          <td>May 7</td>
+          <td><span class="dose-badge badge-1">1mg</span></td>
+          <td style="color:var(--muted)">6</td>
+          <td class="no-data">—</td><td class="no-data">—</td>
+          <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+        <tr class="current-row">
+          <td><strong>May 8</strong></td>
+          <td><span class="dose-badge badge-15">1.5mg</span></td>
+          <td style="color:var(--muted)">1</td>
+          <td class="no-data">pending</td><td class="no-data">pending</td>
+          <td class="no-data">pending</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PLAN + TIMELINE -->
+<div class="section-title">Active Plan</div>
+<div class="grid row-2">
+
+  <div class="card">
+    <div class="card-label" style="margin-bottom:14px">Action Items</div>
+    <ul class="checklist">
+      <li class="check-item">
+        <div class="check-icon check-active">✓</div>
+        <div><strong>1.5mg next dose (May 8)</strong> — hold 2–3 weeks before evaluating 2mg</div>
+      </li>
+      <li class="check-item">
+        <div class="check-icon check-pending"></div>
+        <div><strong>Protein to 170g+ daily</strong> — non-negotiable, biggest lever right now</div>
+      </li>
+      <li class="check-item">
+        <div class="check-icon check-pending"></div>
+        <div><strong>Resume calorie tracking</strong> — lapse on Apr 23 + Apr 30 correlated with slowest window</div>
+      </li>
+      <li class="check-item">
+        <div class="check-icon check-pending"></div>
+        <div><strong>Resistance train 3–4x weekly</strong> — protects lean mass in the deficit</div>
+      </li>
+      <li class="check-item">
+        <div class="check-icon check-pending"></div>
+        <div><strong>Get baseline bloodwork</strong> — IGF-1, fasting glucose, insulin/HOMA-IR, BMP (needed before any GH-axis peptide)</div>
+      </li>
+      <li class="check-item">
+        <div class="check-icon check-pending"></div>
+        <div><strong>Dose timing</strong> — inject 1–2 hrs after moderate meal (not heavy/fatty), hydrate well</div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-label" style="margin-bottom:14px">Check-in Schedule</div>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot active"></div>
+        <div class="timeline-line"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">May 12</div>
+          <div class="timeline-title">1.5mg dose response check</div>
+          <div class="timeline-desc">How did GI compare to 1mg? Protein on track?</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot upcoming"></div>
+        <div class="timeline-line"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">May 29–30</div>
+          <div class="timeline-title">InBody re-measure</div>
+          <div class="timeline-desc">Evaluate 1.5mg results. Decide on move to 2mg.</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot upcoming"></div>
+        <div class="timeline-line"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">Early June</div>
+          <div class="timeline-title">Peptide stack reassessment</div>
+          <div class="timeline-desc">Tesamorelin only if: fat loss stalled + IGF-1 bloodwork done first.</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot upcoming"></div>
+        <div class="timeline-line"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">~July 1</div>
+          <div class="timeline-title">Birthday goal assessment</div>
+          <div class="timeline-desc">Love handles gone. Visible abs. Beach ready.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- PEPTIDE SHELF -->
+<div class="section-title">Peptide Stack</div>
+<div class="grid row-3">
+  <div class="peptide-card">
+    <div class="peptide-name">Retatrutide</div>
+    <div class="peptide-status status-active">Active — 1.5mg/week</div>
+    <div class="peptide-desc">Triple agonist (GLP-1 + GIP + Glucagon). Reduces appetite, increases energy expenditure. At 48 weeks: 8.7% loss at 1mg, 17.1% at 4mg, 22.8% at 8mg, 24.2% at 12mg. Currently still in early titration range.</div>
+  </div>
+  <div class="peptide-card">
+    <div class="peptide-name">Tesamorelin</div>
+    <div class="peptide-status status-shelf">On shelf — revisit June+</div>
+    <div class="peptide-desc">GHRH analog. Targets visceral fat via GH axis. Note: love handles are mostly subcutaneous, not visceral — so benefit for your specific goal is real but limited. Requires IGF-1 baseline bloodwork before starting. Do not add until fat loss stalls at higher dose.</div>
+  </div>
+  <div class="peptide-card">
+    <div class="peptide-name">MOTS-c</div>
+    <div class="peptide-status status-shelf">Low priority</div>
+    <div class="peptide-desc">Mitochondrial peptide. Helps insulin sensitivity and metabolic regulation. Not a direct fat loss accelerator. Longevity / optimization play, not relevant to the July goal. Deprioritized.</div>
+  </div>
+</div>
+
+<!-- PHOTOS -->
+<div class="section-title">Progress Photos</div>
+<div class="grid row-1">
+  <div class="card">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Send photos to folk and they'll be logged here with dates.</div>
+    <div class="photo-grid">
+      <div class="photo-slot">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Feb 13<br>Baseline</span>
+      </div>
+      <div class="photo-slot">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Apr 30<br>Week 11</span>
+      </div>
+      <div class="photo-slot">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Late May<br>Pending</span>
+      </div>
+      <div class="photo-slot">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>July<br>Goal</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="max-width:960px;margin:40px auto 0;text-align:center;font-size:11px;color:var(--muted2)">
+  For informational tracking only. Not medical advice. Consult your prescriber before making changes.
+</div>
+
+<script>
+  // Countdown to July 1
+  const target = new Date('2026-07-01');
+  const now = new Date();
+  const diff = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+  document.getElementById('daysLeft').textContent = diff > 0 ? diff : 0;
+
+  // Chart helpers
+  function mapRange(val, inMin, inMax, outMin, outMax) {
+    return ((val - inMin) / (inMax - inMin)) * (outMax - outMin) + outMin;
+  }
+
+  function buildPath(points) {
+    return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+  }
+
+  function buildArea(points, yBottom) {
+    const top = buildPath(points);
+    const bottom = `L ${points[points.length-1][0]} ${yBottom} L ${points[0][0]} ${yBottom} Z`;
+    return top + ' ' + bottom;
+  }
+
+  // Weight chart data
+  const weightData = [
+    { label: 'Feb 13\nBaseline', weight: 194.01, bf: 23.2 },
+    { label: 'Apr 16\n1mg×3', weight: 182.76, bf: 21.0 },
+    { label: 'Apr 30\n1mg×5', weight: 182.54, bf: 20.7 },
+  ];
+
+  (function renderWeightChart() {
+    const svg = document.getElementById('weightChart');
+    const W = 860, H = 160, pad = { l: 40, r: 20, t: 20, b: 28 };
+    const cW = W - pad.l - pad.r;
+    const cH = H - pad.t - pad.b;
+
+    const weights = weightData.map(d => d.weight);
+    const minW = Math.min(...weights) - 2;
+    const maxW = Math.max(...weights) + 2;
+
+    const bfs = weightData.map(d => d.bf);
+    const minBF = Math.min(...bfs) - 0.5;
+    const maxBF = Math.max(...bfs) + 0.5;
+
+    const xStep = cW / (weightData.length - 1);
+
+    const wPoints = weightData.map((d, i) => [
+      pad.l + i * xStep,
+      pad.t + mapRange(d.weight, minW, maxW, cH, 0)
+    ]);
+
+    const bfPoints = weightData.map((d, i) => [
+      pad.l + i * xStep,
+      pad.t + mapRange(d.bf, minBF, maxBF, cH, 0)
+    ]);
+
+    let html = '';
+
+    // Grid lines
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (cH / 4) * i;
+      html += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#2a2b30" stroke-width="0.5"/>`;
+    }
+
+    // Areas
+    html += `<path d="${buildArea(wPoints, pad.t + cH)}" fill="#5c9e6e" class="chart-area-fill"/>`;
+    html += `<path d="${buildArea(bfPoints, pad.t + cH)}" fill="#5ca4e0" class="chart-area-fill"/>`;
+
+    // Lines
+    html += `<path d="${buildPath(wPoints)}" class="chart-line" stroke="#5c9e6e"/>`;
+    html += `<path d="${buildPath(bfPoints)}" class="chart-line" stroke="#5ca4e0" stroke-dasharray="4 3"/>`;
+
+    // Dots + labels
+    wPoints.forEach((p, i) => {
+      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#5c9e6e" stroke="#0d0d0f" stroke-width="2"/>`;
+      html += `<text x="${p[0]}" y="${pad.t + cH + 16}" text-anchor="middle" font-size="10" fill="#7a7d88">${weightData[i].label.split('\n')[0]}</text>`;
+      html += `<text x="${p[0]}" y="${pad.t + cH + 26}" text-anchor="middle" font-size="9" fill="#4a4d58">${weightData[i].label.split('\n')[1]}</text>`;
+      // value label
+      html += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="#5c9e6e">${weightData[i].weight}</text>`;
+    });
+
+    bfPoints.forEach((p, i) => {
+      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#5ca4e0" stroke="#0d0d0f" stroke-width="2"/>`;
+      html += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="#5ca4e0">${weightData[i].bf}%</text>`;
+    });
+
+    svg.innerHTML = html;
+  })();
+
+  // Composition chart
+  (function renderCompChart() {
+    const svg = document.getElementById('compChart');
+    const W = 420, H = 160, pad = { l: 40, r: 16, t: 20, b: 28 };
+    const cW = W - pad.l - pad.r;
+    const cH = H - pad.t - pad.b;
+
+    const compData = [
+      { label: 'Feb 13', fat: 45.0, smm: 84.0 },
+      { label: 'Apr 16', fat: 38.4, smm: 81.79 },
+      { label: 'Apr 30', fat: 37.8, smm: 81.13 },
+    ];
+
+    const allVals = compData.flatMap(d => [d.fat, d.smm]);
+    const minV = Math.min(...allVals) - 2;
+    const maxV = Math.max(...allVals) + 2;
+    const xStep = cW / (compData.length - 1);
+
+    const fatPts = compData.map((d, i) => [pad.l + i * xStep, pad.t + mapRange(d.fat, minV, maxV, cH, 0)]);
+    const smmPts = compData.map((d, i) => [pad.l + i * xStep, pad.t + mapRange(d.smm, minV, maxV, cH, 0)]);
+
+    let html = '';
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (cH / 4) * i;
+      html += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#2a2b30" stroke-width="0.5"/>`;
+    }
+
+    html += `<path d="${buildArea(fatPts, pad.t + cH)}" fill="#e05c5c" class="chart-area-fill"/>`;
+    html += `<path d="${buildArea(smmPts, pad.t + cH)}" fill="#5c9e6e" class="chart-area-fill"/>`;
+    html += `<path d="${buildPath(fatPts)}" class="chart-line" stroke="#e05c5c"/>`;
+    html += `<path d="${buildPath(smmPts)}" class="chart-line" stroke="#5c9e6e"/>`;
+
+    fatPts.forEach((p, i) => {
+      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#e05c5c" stroke="#0d0d0f" stroke-width="2"/>`;
+      html += `<text x="${p[0]}" y="${pad.t + cH + 14}" text-anchor="middle" font-size="10" fill="#7a7d88">${compData[i].label}</text>`;
+      html += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="#e05c5c">${compData[i].fat}</text>`;
+    });
+    smmPts.forEach((p, i) => {
+      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#5c9e6e" stroke="#0d0d0f" stroke-width="2"/>`;
+      html += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="#5c9e6e">${compData[i].smm}</text>`;
+    });
+
+    // Legend
+    html += `<text x="${pad.l}" y="12" font-size="10" fill="#e05c5c">● Fat (lbs)</text>`;
+    html += `<text x="${pad.l + 70}" y="12" font-size="10" fill="#5c9e6e">● Muscle/SMM (lbs)</text>`;
+
+    svg.innerHTML = html;
+  })();
+
+  // Protein chart
+  (function renderProteinChart() {
+    const svg = document.getElementById('proteinChart');
+    const W = 420, H = 160, pad = { l: 40, r: 16, t: 20, b: 28 };
+    const cW = W - pad.l - pad.r;
+    const cH = H - pad.t - pad.b;
+
+    const proteinData = [
+      { label: 'Jan avg', val: 148 },
+      { label: 'Mar 12', val: 155 },
+      { label: 'Mar 26', val: 136 },
+      { label: 'Apr 2', val: 139 },
+      { label: 'Apr 9', val: 128 },
+      { label: 'Apr 16', val: 134 },
+    ];
+
+    const target = 170;
+    const minV = 110;
+    const maxV = 180;
+    const xStep = cW / (proteinData.length - 1);
+
+    const pts = proteinData.map((d, i) => [pad.l + i * xStep, pad.t + mapRange(d.val, minV, maxV, cH, 0)]);
+    const targetY = pad.t + mapRange(target, minV, maxV, cH, 0);
+
+    let html = '';
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (cH / 4) * i;
+      html += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#2a2b30" stroke-width="0.5"/>`;
+    }
+
+    // Target line
+    html += `<line x1="${pad.l}" y1="${targetY}" x2="${W - pad.r}" y2="${targetY}" stroke="#e0b45c" stroke-width="1" stroke-dasharray="4 3"/>`;
+    html += `<text x="${W - pad.r - 2}" y="${targetY - 4}" text-anchor="end" font-size="10" fill="#e0b45c">170g target</text>`;
+
+    html += `<path d="${buildArea(pts, pad.t + cH)}" fill="#e05c5c" class="chart-area-fill"/>`;
+    html += `<path d="${buildPath(pts)}" class="chart-line" stroke="#e05c5c"/>`;
+
+    pts.forEach((p, i) => {
+      const isBelow = proteinData[i].val < target;
+      const col = isBelow ? '#e05c5c' : '#5c9e6e';
+      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${col}" stroke="#0d0d0f" stroke-width="2"/>`;
+      html += `<text x="${p[0]}" y="${pad.t + cH + 14}" text-anchor="middle" font-size="9" fill="#7a7d88">${proteinData[i].label}</text>`;
+      html += `<text x="${p[0]}" y="${p[1] - 7}" text-anchor="middle" font-size="10" fill="${col}">${proteinData[i].val}g</text>`;
+    });
+
+    svg.innerHTML = html;
+  })();
+</script>
+</body>
+</html>
