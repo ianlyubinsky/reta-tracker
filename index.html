@@ -536,7 +536,7 @@
     <div class="card-label" style="text-align:center">Days Until Birthday</div>
     <div class="countdown-number" id="daysLeft">—</div>
     <div class="countdown-label">days to go</div>
-    <div class="countdown-sub">~July 1, 2026 target</div>
+    <div class="countdown-sub">July 26, 2026</div>
   </div>
 
   <div class="card">
@@ -589,18 +589,22 @@
 
 <!-- WEIGHT CHART -->
 <div class="section-title">Weight Over Time</div>
-<div class="grid row-1">
+<div class="grid row-2">
   <div class="chart-card">
     <div class="chart-header">
-      <div class="chart-title">InBody Scale (lbs)</div>
-      <div class="chart-legend">
-        <span><span class="legend-dot" style="background:var(--accent)"></span>Weight</span>
-        <span><span class="legend-dot" style="background:#5ca4e0"></span>Body Fat %</span>
-      </div>
+      <div class="chart-title">Weight (lbs) — InBody</div>
     </div>
     <div class="chart-area">
-      <svg class="chart" viewBox="0 0 860 160" preserveAspectRatio="none" id="weightChart">
-        <!-- rendered by JS -->
+      <svg class="chart" viewBox="0 0 420 160" preserveAspectRatio="none" id="weightChart">
+      </svg>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">Body Fat % — InBody</div>
+    </div>
+    <div class="chart-area">
+      <svg class="chart" viewBox="0 0 420 160" preserveAspectRatio="none" id="bfChart">
       </svg>
     </div>
   </div>
@@ -712,7 +716,7 @@
           <td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td><td class="no-data">—</td>
         </tr>
         <tr class="current-row">
-          <td><strong>May 8</strong></td>
+          <td><strong>May 15</strong></td>
           <td><span class="dose-badge badge-15">1.5mg</span></td>
           <td style="color:var(--muted)">1</td>
           <td class="no-data">pending</td><td class="no-data">pending</td>
@@ -791,7 +795,7 @@
         <div class="timeline-dot upcoming"></div>
         <div class="timeline-line"></div>
         <div class="timeline-content">
-          <div class="timeline-date">~July 1</div>
+          <div class="timeline-date">~July 26</div>
           <div class="timeline-title">Birthday goal assessment</div>
           <div class="timeline-desc">Love handles gone. Visible abs. Beach ready.</div>
         </div>
@@ -853,7 +857,7 @@
 
 <script>
   // Countdown to July 1
-  const target = new Date('2026-07-01');
+  const target = new Date('2026-07-26');
   const now = new Date();
   const diff = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
   document.getElementById('daysLeft').textContent = diff > 0 ? diff : 0;
@@ -875,69 +879,63 @@
 
   // Weight chart data
   const weightData = [
-    { label: 'Feb 13\nBaseline', weight: 194.01, bf: 23.2 },
-    { label: 'Apr 16\n1mg×3', weight: 182.76, bf: 21.0 },
-    { label: 'Apr 30\n1mg×5', weight: 182.54, bf: 20.7 },
+    { label: 'Feb 13', sub: 'Baseline', weight: 194.01, bf: 23.2 },
+    { label: 'Apr 16', sub: '1mg×3', weight: 182.76, bf: 21.0 },
+    { label: 'Apr 30', sub: '1mg×5', weight: 182.54, bf: 20.7 },
   ];
 
-  (function renderWeightChart() {
-    const svg = document.getElementById('weightChart');
-    const W = 860, H = 160, pad = { l: 40, r: 20, t: 20, b: 28 };
+  function renderLineChart(svgId, data, yKey, color, unit, decimals) {
+    const svg = document.getElementById(svgId);
+    const W = 420, H = 160, pad = { l: 44, r: 16, t: 24, b: 32 };
     const cW = W - pad.l - pad.r;
     const cH = H - pad.t - pad.b;
 
-    const weights = weightData.map(d => d.weight);
-    const minW = Math.min(...weights) - 2;
-    const maxW = Math.max(...weights) + 2;
+    const vals = data.map(d => d[yKey]);
+    const minV = Math.min(...vals);
+    const maxV = Math.max(...vals);
+    const range = maxV - minV || 1;
+    const padV = range * 0.4;
+    const lo = minV - padV;
+    const hi = maxV + padV;
 
-    const bfs = weightData.map(d => d.bf);
-    const minBF = Math.min(...bfs) - 0.5;
-    const maxBF = Math.max(...bfs) + 0.5;
-
-    const xStep = cW / (weightData.length - 1);
-
-    const wPoints = weightData.map((d, i) => [
+    const xStep = cW / (data.length - 1);
+    const pts = data.map((d, i) => [
       pad.l + i * xStep,
-      pad.t + mapRange(d.weight, minW, maxW, cH, 0)
-    ]);
-
-    const bfPoints = weightData.map((d, i) => [
-      pad.l + i * xStep,
-      pad.t + mapRange(d.bf, minBF, maxBF, cH, 0)
+      pad.t + mapRange(d[yKey], lo, hi, cH, 0)
     ]);
 
     let html = '';
 
-    // Grid lines
-    for (let i = 0; i <= 4; i++) {
-      const y = pad.t + (cH / 4) * i;
+    // Y axis grid + labels
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const y = pad.t + (cH / steps) * i;
+      const val = hi - ((hi - lo) / steps) * i;
       html += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#2a2b30" stroke-width="0.5"/>`;
+      html += `<text x="${pad.l - 4}" y="${y + 4}" text-anchor="end" font-size="9" fill="#4a4d58">${val.toFixed(decimals)}</text>`;
     }
 
-    // Areas
-    html += `<path d="${buildArea(wPoints, pad.t + cH)}" fill="#5c9e6e" class="chart-area-fill"/>`;
-    html += `<path d="${buildArea(bfPoints, pad.t + cH)}" fill="#5ca4e0" class="chart-area-fill"/>`;
+    // Area fill
+    html += `<path d="${buildArea(pts, pad.t + cH)}" fill="${color}" opacity="0.08"/>`;
 
-    // Lines
-    html += `<path d="${buildPath(wPoints)}" class="chart-line" stroke="#5c9e6e"/>`;
-    html += `<path d="${buildPath(bfPoints)}" class="chart-line" stroke="#5ca4e0" stroke-dasharray="4 3"/>`;
+    // Line
+    html += `<path d="${buildPath(pts)}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
     // Dots + labels
-    wPoints.forEach((p, i) => {
-      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#5c9e6e" stroke="#0d0d0f" stroke-width="2"/>`;
-      html += `<text x="${p[0]}" y="${pad.t + cH + 16}" text-anchor="middle" font-size="10" fill="#7a7d88">${weightData[i].label.split('\n')[0]}</text>`;
-      html += `<text x="${p[0]}" y="${pad.t + cH + 26}" text-anchor="middle" font-size="9" fill="#4a4d58">${weightData[i].label.split('\n')[1]}</text>`;
-      // value label
-      html += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="#5c9e6e">${weightData[i].weight}</text>`;
-    });
-
-    bfPoints.forEach((p, i) => {
-      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#5ca4e0" stroke="#0d0d0f" stroke-width="2"/>`;
-      html += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="#5ca4e0">${weightData[i].bf}%</text>`;
+    pts.forEach((p, i) => {
+      html += `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${color}" stroke="#0d0d0f" stroke-width="2"/>`;
+      // value above dot
+      html += `<text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle" font-size="10" font-weight="600" fill="${color}">${data[i][yKey].toFixed(decimals)}${unit}</text>`;
+      // date below
+      html += `<text x="${p[0]}" y="${pad.t + cH + 14}" text-anchor="middle" font-size="10" fill="#7a7d88">${data[i].label}</text>`;
+      html += `<text x="${p[0]}" y="${pad.t + cH + 24}" text-anchor="middle" font-size="9" fill="#4a4d58">${data[i].sub}</text>`;
     });
 
     svg.innerHTML = html;
-  })();
+  }
+
+  renderLineChart('weightChart', weightData, 'weight', '#5c9e6e', '', 2);
+  renderLineChart('bfChart', weightData, 'bf', '#5ca4e0', '%', 1);
 
   // Composition chart
   (function renderCompChart() {
